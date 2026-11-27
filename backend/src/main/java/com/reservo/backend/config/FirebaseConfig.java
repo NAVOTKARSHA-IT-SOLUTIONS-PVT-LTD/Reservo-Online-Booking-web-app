@@ -70,17 +70,22 @@ public class FirebaseConfig {
 
     private InputStream resolveServiceAccountStream() {
         try {
-            // 1. Check local file paths first
-            File defaultFile = new File("serviceAccountKey.json");
-            if (defaultFile.exists() && defaultFile.isFile()) {
-                log.info("Loading Firebase credentials from: {}", defaultFile.getAbsolutePath());
-                return new FileInputStream(defaultFile);
-            }
+            // 1. Check local file paths first (supports case-variations and backend/ folder)
+            String[] candidatePaths = {
+                "serviceAccountKey.json",
+                "ServiceAccountKey.json",
+                "backend/serviceAccountKey.json",
+                "backend/ServiceAccountKey.json",
+                "src/main/resources/serviceAccountKey.json",
+                "backend/src/main/resources/serviceAccountKey.json"
+            };
 
-            File backendFile = new File("backend/serviceAccountKey.json");
-            if (backendFile.exists() && backendFile.isFile()) {
-                log.info("Loading Firebase credentials from: {}", backendFile.getAbsolutePath());
-                return new FileInputStream(backendFile);
+            for (String path : candidatePaths) {
+                File file = new File(path);
+                if (file.exists() && file.isFile()) {
+                    log.info("Loading Firebase credentials from file: {}", file.getAbsolutePath());
+                    return new FileInputStream(file);
+                }
             }
 
             // 2. Check classpath
@@ -88,6 +93,12 @@ public class FirebaseConfig {
             if (classPathResource.exists()) {
                 log.info("Loading Firebase credentials from classpath resource: serviceAccountKey.json");
                 return classPathResource.getInputStream();
+            }
+
+            ClassPathResource classPathResourceCap = new ClassPathResource("ServiceAccountKey.json");
+            if (classPathResourceCap.exists()) {
+                log.info("Loading Firebase credentials from classpath resource: ServiceAccountKey.json");
+                return classPathResourceCap.getInputStream();
             }
 
             // 3. Check injected property / env variable (FIREBASE_SERVICE_ACCOUNT_JSON)
